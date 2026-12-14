@@ -1,0 +1,21 @@
+{
+  "name": "Form \u2014 Home strength",
+  "short_name": "Form",
+  "display": "standalone",
+  "start_url": "./",
+  "theme_color": "#0b0c0e",
+  "background_color": "#0b0c0e",
+  "icons": [
+    { "src": "./icon192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./icon512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "id": "./",
+  "scope": "./",
+  "description": "Short guided workouts with adjustable intervals and interactive 3D exercise demos.",
+  "shortcuts": [
+    { "name": "Routines", "url": "./#Routines" },
+    { "name": "Exercises", "url": "./#Exercises" },
+    { "name": "History", "url": "./#History" }
+  ]
+}

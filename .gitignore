@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.log
+
+# Personal reference and local review files
+*.pdf
+review/
+form-backup*.json
+.env*

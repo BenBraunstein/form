@@ -1,0 +1,482 @@
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+dialog {
+  max-height: 90dvh;
+  overscroll-behavior: contain;
+}
+.panel {
+  overflow-wrap: anywhere;
+}
+.panel .line:first-child {
+  gap: 12px;
+}
+.panel .switch {
+  margin-top: 14px;
+  padding: 14px 0;
+}
+.panel .note {
+  font-size: 14px;
+}
+.panel p,
+.panel small {
+  font-size: 14px;
+  line-height: 1.45;
+}
+.panel .note p {
+  margin-top: 6px;
+}
+.backup {
+  padding-top: 10px;
+}
+.backup label {
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+.backup input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.backup label:focus-within {
+  outline: 2px solid var(--volt);
+}
+.dayDone {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+}
+.line .row {
+  gap: 8px;
+}
+.editor {
+  width: min(680px, 92%);
+  margin: auto;
+  padding-bottom: 60px;
+}
+.editHeader {
+  position: sticky;
+  top: 0;
+  background: #0b0c0ef7;
+  border-bottom: 1px solid var(--border);
+  z-index: 5;
+  padding: 15px 0;
+  margin-bottom: 22px;
+}
+.editHeader b {
+  font-size: 19px;
+  letter-spacing: -0.03em;
+}
+.editHeader .primary {
+  height: 42px;
+  padding: 0 22px;
+}
+.editor small {
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: 9px;
+}
+.field {
+  display: block;
+  font-size: 14px;
+  font-weight: 560;
+  margin: 12px 0;
+}
+.field input,
+.field textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 14px;
+  color: white;
+  border: 1px solid #38393c;
+  background: #101114;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 16px;
+  margin: 8px 0;
+}
+.field textarea {
+  resize: vertical;
+  min-height: 78px;
+}
+.editor .field input {
+  font-size: 23px;
+  font-weight: 660;
+  letter-spacing: -0.025em;
+}
+.summary {
+  color: var(--sub);
+  padding: 6px 0;
+  font-size: 14px;
+}
+.summary strong {
+  color: var(--volt);
+  font-size: 18px;
+}
+.covers,
+.assign,
+.month,
+.stats {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.covers,
+.stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.covers button,
+.assign button {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  overflow: hidden;
+}
+.covers img {
+  height: clamp(60px, 16vw, 109px);
+  width: 100%;
+  object-fit: contain;
+  mix-blend-mode: screen;
+}
+.covers button[aria-pressed='true'] {
+  border: 2px solid var(--volt);
+  background: #22291c;
+}
+.assign button,
+.month button {
+  font-size: 14px;
+  height: 46px;
+}
+.assign button[aria-pressed='true'],
+.seg button[aria-pressed='true'] {
+  background: var(--volt);
+  color: var(--bg);
+}
+.qty,
+.sortRow {
+  background: #ffffff06;
+  border-bottom: 1px solid var(--border);
+  padding: 10px;
+  position: relative;
+  gap: 4px;
+}
+.qty b,
+.check {
+  font-size: 14px;
+  font-weight: 540;
+  letter-spacing: -0.02em;
+}
+.qty .row {
+  background: var(--bg);
+  border-radius: 12px;
+  gap: 0;
+}
+.qty input {
+  width: 52px;
+  text-align: center;
+  background: none;
+  border: none;
+  appearance: textfield;
+  font-variant-numeric: tabular-nums;
+}
+.qty input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.qty button,
+.sortRow button {
+  width: 38px;
+  min-height: 40px;
+  color: var(--sub);
+}
+.qty button {
+  color: var(--volt);
+}
+.qty svg,
+.sortRow svg,
+.editTools svg {
+  width: 18px;
+}
+.check {
+  padding: 12px;
+  background: #ffffff06;
+}
+.check input {
+  accent-color: var(--volt);
+  width: 20px;
+  height: 20px;
+}
+.sortRow {
+  padding: 10px 5px 10px 0;
+  background: #18191b;
+  gap: 0;
+}
+.sortRow .flex {
+  min-width: 0;
+  color: white;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.sortRow .drag {
+  touch-action: none;
+  cursor: grab;
+}
+.sortRow small {
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+.sortRow:has([aria-pressed='true']) {
+  background: #2b2e24;
+}
+.addMove {
+  color: var(--volt);
+  font-size: 15px;
+  width: 100%;
+  border: 1px dashed #42463b;
+  height: 50px;
+  border-radius: 12px;
+  margin-top: 10px;
+}
+.danger {
+  color: #ff8982;
+}
+.addMove.danger {
+  border-color: #ff89824d;
+}
+.seg {
+  background: var(--bg);
+  border-radius: 14px;
+  padding: 4px;
+  display: flex;
+  margin: 14px 0 10px;
+}
+.seg button {
+  flex: 1;
+  min-height: 40px;
+  font-size: 14px;
+  border-radius: 11px;
+}
+.routineHead {
+  gap: 10px;
+  margin: 10px 0 24px;
+}
+.routineHead h1 {
+  margin: 0;
+}
+.editTools {
+  gap: 10px;
+  margin-top: 22px;
+}
+.editTools .secondary {
+  font-size: 14px;
+  height: 43px;
+  padding: 0 16px;
+  border-color: var(--border);
+}
+.card strong {
+  overflow-wrap: anywhere;
+  max-width: 75%;
+  text-shadow: 0 2px 12px #000;
+}
+.card .label {
+  max-width: 75%;
+  line-height: 1.5;
+}
+.hero.long h1 {
+  font-size: clamp(32px, 3.8vw, 50px);
+  max-width: 42%;
+  overflow-wrap: anywhere;
+}
+.item,
+.player h1,
+.previewHead h1,
+.complete p,
+.result {
+  overflow-wrap: anywhere;
+}
+.playerTop b,
+.upNext b {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  min-width: 0;
+}
+.upNext span {
+  min-width: 0;
+  max-width: 66%;
+}
+.guide h1,
+.timer h1 {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.stats div {
+  background: var(--surface);
+  padding: 17px;
+  border-radius: 16px;
+  color: var(--sub);
+  font-size: 14px;
+}
+.stats strong {
+  display: block;
+  color: var(--volt);
+  margin-bottom: 6px;
+  font-size: 32px;
+  letter-spacing: -0.04em;
+}
+.month,
+.result {
+  background: var(--surface);
+  border-radius: 18px;
+  padding: 15px;
+}
+.month span {
+  text-align: center;
+  font-size: 12px;
+  color: var(--sub);
+  padding-bottom: 9px;
+}
+.month button {
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+  position: relative;
+}
+.month button[aria-current] {
+  border: 1px solid #9a9da1;
+}
+.month button.finished {
+  background: #273221;
+  color: var(--volt);
+}
+.month button.partial:after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  bottom: 3px;
+  border-radius: 100%;
+  position: absolute;
+  background: #8ad4ff;
+}
+.month button[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--volt);
+}
+.result {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  gap: 8px;
+  font-size: 14px;
+}
+.result b {
+  white-space: nowrap;
+  color: var(--volt);
+}
+.narrow .list + p,
+.narrow p + .list {
+  margin-top: 16px;
+}
+.narrow .note {
+  margin: 0 0 15px;
+}
+.panel .item {
+  gap: 10px;
+  padding: 9px 0;
+  min-height: 54px;
+}
+.panel .thumb {
+  object-fit: contain;
+}
+@media (max-width: 960px) and (min-width: 741px) {
+  nav {
+    gap: 14px;
+  }
+  nav button {
+    font-size: 13px;
+    gap: 4px;
+  }
+}
+@media (max-width: 740px) {
+  .routineHead h1 {
+    font-size: clamp(23px, 7vw, 32px);
+  }
+  .routineHead .primary {
+    font-size: 13px;
+    padding: 0 12px;
+    height: 42px;
+    gap: 5px;
+  }
+  .stats div {
+    padding: 13px 10px;
+    font-size: 12px;
+  }
+  .stats strong {
+    font-size: 26px;
+  }
+  .editTools {
+    gap: 7px;
+  }
+  .editTools .secondary {
+    padding: 0 11px;
+    font-size: 13px;
+    gap: 5px;
+  }
+  .month {
+    padding: 12px;
+    gap: 4px;
+  }
+  .month button,
+  .assign button {
+    height: 40px;
+    font-size: 12px;
+  }
+  .assign {
+    gap: 4px;
+  }
+  .hero.long h1 {
+    font-size: 32px;
+    max-width: 100%;
+  }
+  .hero .art {
+    top: auto;
+    height: clamp(178px, 49vw, 245px);
+  }
+  .panel {
+    padding: 18px;
+  }
+  .player .timer h1 {
+    font-size: clamp(22px, 6.7vw, 32px);
+  }
+  .editor .title {
+    margin-top: 28px;
+  }
+}
+.formNotes p {
+  font-size: 15px;
+  margin: 1px 0 12px;
+}
+.muscles {
+  display: flex;
+  color: var(--sub);
+  width: 100%;
+  font-size: 14px;
+  min-height: 42px;
+  border-bottom: 1px solid var(--border);
+}
+.muscles:before {
+  content: '';
+  height: 11px;
+  width: 11px;
+  border: 1px solid var(--sub);
+  border-radius: 50%;
+}
+.muscles[aria-pressed='true']:before {
+  background: var(--volt);
+  border-color: var(--volt);
+}
+.muscles[aria-pressed='true'] {
+  color: var(--volt);
+}
