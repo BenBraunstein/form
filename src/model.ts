@@ -26,25 +26,82 @@ function surface(rows: Section[], n = 28) {
   geometry.computeVertexNormals()
   return geometry
 }
-// Push the front of the torso out into two broad pectoral planes with a shallow
-// sternum groove, keeping the chest part of the same surface as the ribcage.
-function pectorals(geometry: T.BufferGeometry, rows: Section[], n: number) {
+// Interpolate extra rings so the torso surface has enough vertices to sculpt on.
+function densify(rows: Section[], ys: number[]): Section[] {
+  return ys.map((y) => {
+    let i = 0
+    while (i < rows.length - 2 && rows[i + 1][0] < y) i++
+    const a = rows[i],
+      b = rows[i + 1],
+      t = Math.min(1, Math.max(0, (y - a[0]) / (b[0] - a[0]))),
+      mixSection = (u: number, v: number) => u + (v - u) * t
+    return [y, mixSection(a[1], b[1]), mixSection(a[2], b[2]), mixSection(a[3] ?? 0, b[3] ?? 0)]
+  })
+}
+// Soft, compact muscle bump centred on a mirror pair of points.
+function bump(z: number, y: number, zc: number, yc: number, wz: number, hy: number, p = 0.8) {
+  const q = ((Math.abs(z) - zc) / wz) ** 2 + ((y - yc) / hy) ** 2
+  return q < 1 ? (1 - q) ** p : 0
+}
+// Give the torso gentle athletic definition: flat pectorals, shallow abs and
+// obliques in front, and a spine groove with shoulder blades and lats behind.
+function torsoDetail(geometry: T.BufferGeometry, rows: Section[], n: number) {
   const pos = geometry.getAttribute('position') as T.BufferAttribute
   for (let j = 0; j < rows.length; j++) {
     const [y, d, w] = rows[j]
-    const t = Math.min(1, Math.max(0, (y - 0.35) / 0.18))
-    const lift = sin(PI * t) ** 0.75
-    if (!lift) continue
     for (let i = 0; i < n; i++) {
       const k = j * n + i,
         x = pos.getX(k),
         z = pos.getZ(k)
-      if (x >= 0) continue
-      const front = Math.min(1, -x / d),
-        u = Math.abs(z) / w,
-        side = Math.max(0, 1 - u * u),
-        pec = u >= 0.94 ? 0 : sin((PI * u) / 0.94) ** 0.7
-      pos.setX(k, x - front * lift * side * (0.003 + 0.013 * pec))
+      if (x < 0) {
+        const front = Math.min(1, -x / d),
+          u = Math.abs(z) / w,
+          side = Math.max(0, 1 - u * u),
+          t = Math.min(1, Math.max(0, (y - 0.365) / 0.18)),
+          lift = sin(PI * t) ** 0.75,
+          pec = u >= 0.94 ? 0 : sin((PI * u) / 0.94) ** 0.7
+        let push = lift * side * (0.003 + 0.015 * pec)
+        for (const yc of [0.245, 0.29, 0.335]) push += 0.006 * bump(z, y, 0.032, yc, 0.028, 0.0225)
+        const ot = Math.min(1, Math.max(0, (y - 0.16) / 0.2)),
+          oblique = sin(PI * ot) * Math.max(0, 1 - Math.abs(u - 0.76) / 0.18)
+        push += 0.0025 * oblique
+        pos.setX(k, x - front * push)
+      } else if (x > 0) {
+        const back = Math.min(1, x / d),
+          st = Math.min(1, Math.max(0, (y - 0.12) / 0.46)),
+          groove = 0.0048 * Math.exp(-((z / 0.015) ** 2)) * sin(PI * st) ** 0.5,
+          et = Math.min(1, Math.max(0, (y - 0.13) / 0.32)),
+          erector = 0.0036 * Math.exp(-(((Math.abs(z) - 0.034) / 0.021) ** 2)) * sin(PI * et) ** 0.5,
+          scapula = 0.0045 * bump(z, y, 0.076, 0.455, 0.052, 0.064),
+          lat = 0.0042 * bump(z, y, 0.086, 0.33, 0.058, 0.11)
+        pos.setX(k, x + back * (erector + scapula + lat - groove))
+      } else pos.setX(k, x)
+    }
+  }
+  pos.needsUpdate = true
+  geometry.computeVertexNormals()
+  return geometry
+}
+
+// Slightly fuller muscle bellies on the limbs: quads and biceps in front,
+// calves and triceps behind, tapering smoothly into the joints.
+function sculptLimb(
+  geometry: T.BufferGeometry,
+  rows: Section[],
+  n: number,
+  front: { yc: number; wy: number; amp: number },
+  back: { yc: number; wy: number; amp: number },
+) {
+  const pos = geometry.getAttribute('position') as T.BufferAttribute
+  for (let j = 0; j < rows.length; j++) {
+    const [y, d] = rows[j],
+      fy = Math.exp(-(((y - front.yc) / front.wy) ** 2)),
+      by = Math.exp(-(((y - back.yc) / back.wy) ** 2))
+    for (let i = 0; i < n; i++) {
+      const k = j * n + i,
+        x = pos.getX(k)
+      if (x > 0) pos.setX(k, x + front.amp * fy * Math.min(1, x / d) ** 1.6)
+      else if (x < 0) pos.setX(k, x - back.amp * by * Math.min(1, -x / d) ** 1.6)
     }
   }
   pos.needsUpdate = true
@@ -117,29 +174,31 @@ export function mannequin(parent: T.Scene, id: Demo) {
     return o
   }
   const body = joint(root)
-  const torsoRows: Section[] = [
-    [-0.055, 0.09, 0.12],
-    [0.054, 0.113, 0.144],
-    [0.14, 0.095, 0.126],
-    [0.21, 0.096, 0.122],
-    [0.29, 0.111, 0.14],
-    [0.34, 0.121, 0.161],
-    [0.37, 0.124, 0.167],
-    [0.39, 0.126, 0.172],
-    [0.42, 0.127, 0.176],
-    [0.45, 0.127, 0.18],
-    [0.48, 0.121, 0.184],
-    [0.51, 0.112, 0.188],
-    [0.535, 0.101, 0.19],
-    [0.55, 0.09, 0.192],
-    [0.58, 0.07, 0.161],
-    [0.61, 0.062, 0.098, 0.008],
-    [0.65, 0.056, 0.061, 0.006],
-  ]
-  const torsoSegments = 64
+  const torsoRows = densify(
+    [
+      [-0.055, 0.09, 0.12],
+      [0.054, 0.113, 0.144],
+      [0.14, 0.095, 0.126],
+      [0.21, 0.096, 0.122],
+      [0.29, 0.111, 0.14],
+      [0.39, 0.126, 0.172],
+      [0.45, 0.127, 0.18],
+      [0.51, 0.112, 0.188],
+      [0.55, 0.09, 0.192],
+      [0.58, 0.07, 0.161],
+      [0.61, 0.062, 0.098, 0.008],
+      [0.65, 0.056, 0.061, 0.006],
+    ],
+    [
+      -0.055, 0.054, 0.12, 0.14, 0.155, 0.17, 0.185, 0.2, 0.215, 0.23, 0.245, 0.26, 0.275,
+      0.29, 0.305, 0.32, 0.335, 0.35, 0.365, 0.38, 0.395, 0.41, 0.425, 0.44, 0.455, 0.47,
+      0.485, 0.5, 0.515, 0.53, 0.545, 0.56, 0.58, 0.61, 0.65,
+    ],
+  )
+  const torsoSegments = 96
   tag(
-    mesh(body, pectorals(surface(torsoRows, torsoSegments), torsoRows, torsoSegments), skin),
-    ['plank', 'bird', 'push', 'counter'],
+    mesh(body, torsoDetail(surface(torsoRows, torsoSegments), torsoRows, torsoSegments), skin),
+    ['plank', 'bird', 'push', 'counter', 'rolls', 'wall', 'pull'],
   )
   tag(oval(body, fabric, 0.013, 0.013, 0, 0.135, 0.133, 0.156), ['bridge', 'squat', 'bird'])
   mesh(
@@ -181,32 +240,37 @@ export function mannequin(parent: T.Scene, id: Demo) {
   oval(head, skin, -0.093, 0.064, 0, 0.014, 0.025, 0.014).rotation.z = -0.28
   const legs = ([-1, 1] as const).map((s) => {
     oval(head, skin, 0.004, 0.078, s * 0.081, 0.016, 0.027, 0.009)
-    tag(oval(body, skin, 0.047, 0.435, s * 0.08, 0.083, 0.13, 0.088), [
-      'rolls',
-      'wall',
-      'bird',
-      'pull',
-    ]).rotation.x = s * 0.24
     const upper = joint(root),
       fore = joint(root),
       hand = joint(root)
     const shoulder = oval(root, skin, 0, 0, 0, 0.087, 0.086, 0.081)
     tag(shoulder, ['push', 'counter', 'plank', 'rolls', 'wall', 'pull'])
+    const upperRows = densify(
+      [
+        [-0.2, 0.012, 0.01],
+        [-0.14, 0.061, 0.06],
+        [0, 0.082, 0.078],
+        [0.15, 0.079, 0.077],
+        [0.33, 0.066, 0.065],
+        [0.56, 0.064, 0.058],
+        [0.76, 0.051, 0.047],
+        [0.94, 0.042, 0.04],
+        [1.08, 0.026, 0.027],
+        [1.12, 0, 0],
+      ],
+      [-0.2, -0.14, -0.07, 0, 0.08, 0.15, 0.25, 0.33, 0.44, 0.56, 0.66, 0.76, 0.85, 0.94, 1.01, 1.08, 1.12],
+    )
+    const limbSide = 36
     tag(
       mesh(
         upper,
-        surface([
-          [-0.2, 0.012, 0.01],
-          [-0.14, 0.061, 0.06],
-          [0, 0.082, 0.078],
-          [0.15, 0.079, 0.077],
-          [0.33, 0.066, 0.065],
-          [0.56, 0.064, 0.058],
-          [0.76, 0.051, 0.047],
-          [0.94, 0.042, 0.04],
-          [1.08, 0.026, 0.027],
-          [1.12, 0, 0],
-        ]),
+        sculptLimb(
+          surface(upperRows, limbSide),
+          upperRows,
+          limbSide,
+          { yc: 0.38, wy: 0.2, amp: 0.008 },
+          { yc: 0.36, wy: 0.2, amp: 0.0052 },
+        ),
         skin,
       ),
       ['push', 'counter', 'march'],
@@ -256,9 +320,8 @@ export function mannequin(parent: T.Scene, id: Demo) {
     const thigh = joint(root),
       shin = joint(root),
       foot = joint(root)
-    mesh(
-      thigh,
-      surface([
+    const thighRows = densify(
+      [
         [-0.12, 0.03, 0.04],
         [0, 0.112, 0.098],
         [0.25, 0.112, 0.095],
@@ -268,7 +331,18 @@ export function mannequin(parent: T.Scene, id: Demo) {
         [1, 0.062, 0.057],
         [1.1, 0.035, 0.032],
         [1.14, 0, 0],
-      ]),
+      ],
+      [-0.12, 0, 0.25, 0.5, 0.6, 0.68, 0.72, 0.8, 0.88, 0.94, 1, 1.08, 1.1, 1.14],
+    )
+    mesh(
+      thigh,
+      sculptLimb(
+        surface(thighRows, limbSide),
+        thighRows,
+        limbSide,
+        { yc: 0.78, wy: 0.17, amp: 0.0065 },
+        { yc: 0.78, wy: 0.17, amp: 0.0045 },
+      ),
       skin,
     )
     mesh(
@@ -292,9 +366,8 @@ export function mannequin(parent: T.Scene, id: Demo) {
       ]),
       band,
     )
-    mesh(
-      shin,
-      surface([
+    const shinRows = densify(
+      [
         [-0.1, 0, 0],
         [0, 0.06, 0.056],
         [0.2, 0.071, 0.059],
@@ -303,7 +376,18 @@ export function mannequin(parent: T.Scene, id: Demo) {
         [0.83, 0.033, 0.032],
         [1, 0.034, 0.032],
         [1.07, 0, 0],
-      ]),
+      ],
+      [-0.1, 0, 0.1, 0.2, 0.28, 0.36, 0.46, 0.56, 0.68, 0.83, 0.92, 1, 1.07],
+    )
+    mesh(
+      shin,
+      sculptLimb(
+        surface(shinRows, limbSide),
+        shinRows,
+        limbSide,
+        { yc: 0.28, wy: 0.16, amp: 0.0015 },
+        { yc: 0.3, wy: 0.16, amp: 0.006 },
+      ),
       skin,
     )
     mesh(
