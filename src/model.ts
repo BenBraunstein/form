@@ -8,10 +8,9 @@ const mix = (a: T.Vector3, b: T.Vector3, s: number) => a.clone().lerp(b, s)
 const at = (a: T.Vector3, x: number, y: number, z = 0) => a.clone().add(v(x, y, z))
 type Section = [number, number, number, number?]
 // Elliptical cross sections along a bone. Each row is height, depth, width, offset.
-function surface(rows: Section[]) {
+function surface(rows: Section[], n = 28) {
   const pos: number[] = [],
     idx: number[] = []
-  const n = 28
   rows.forEach(([y, d, w, x = 0], j) => {
     for (let i = 0; i < n; i++) {
       const angle = (i * PI * 2) / n
@@ -24,6 +23,31 @@ function surface(rows: Section[]) {
   const geometry = new T.BufferGeometry()
   geometry.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
   geometry.setIndex(idx)
+  geometry.computeVertexNormals()
+  return geometry
+}
+// Push the front of the torso out into two broad pectoral planes with a shallow
+// sternum groove, keeping the chest part of the same surface as the ribcage.
+function pectorals(geometry: T.BufferGeometry, rows: Section[], n: number) {
+  const pos = geometry.getAttribute('position') as T.BufferAttribute
+  for (let j = 0; j < rows.length; j++) {
+    const [y, d, w] = rows[j]
+    const t = Math.min(1, Math.max(0, (y - 0.35) / 0.18))
+    const lift = sin(PI * t) ** 0.75
+    if (!lift) continue
+    for (let i = 0; i < n; i++) {
+      const k = j * n + i,
+        x = pos.getX(k),
+        z = pos.getZ(k)
+      if (x >= 0) continue
+      const front = Math.min(1, -x / d),
+        u = Math.abs(z) / w,
+        side = Math.max(0, 1 - u * u),
+        pec = u >= 0.94 ? 0 : sin((PI * u) / 0.94) ** 0.7
+      pos.setX(k, x - front * lift * side * (0.003 + 0.013 * pec))
+    }
+  }
+  pos.needsUpdate = true
   geometry.computeVertexNormals()
   return geometry
 }
@@ -93,26 +117,29 @@ export function mannequin(parent: T.Scene, id: Demo) {
     return o
   }
   const body = joint(root)
+  const torsoRows: Section[] = [
+    [-0.055, 0.09, 0.12],
+    [0.054, 0.113, 0.144],
+    [0.14, 0.095, 0.126],
+    [0.21, 0.096, 0.122],
+    [0.29, 0.111, 0.14],
+    [0.34, 0.121, 0.161],
+    [0.37, 0.124, 0.167],
+    [0.39, 0.126, 0.172],
+    [0.42, 0.127, 0.176],
+    [0.45, 0.127, 0.18],
+    [0.48, 0.121, 0.184],
+    [0.51, 0.112, 0.188],
+    [0.535, 0.101, 0.19],
+    [0.55, 0.09, 0.192],
+    [0.58, 0.07, 0.161],
+    [0.61, 0.062, 0.098, 0.008],
+    [0.65, 0.056, 0.061, 0.006],
+  ]
+  const torsoSegments = 64
   tag(
-    mesh(
-      body,
-      surface([
-        [-0.055, 0.09, 0.12],
-        [0.054, 0.113, 0.144],
-        [0.14, 0.095, 0.126],
-        [0.21, 0.096, 0.122],
-        [0.29, 0.111, 0.14],
-        [0.39, 0.126, 0.172],
-        [0.45, 0.127, 0.18],
-        [0.51, 0.112, 0.188],
-        [0.55, 0.09, 0.192],
-        [0.58, 0.07, 0.161],
-        [0.61, 0.062, 0.098, 0.008],
-        [0.65, 0.056, 0.061, 0.006],
-      ]),
-      skin,
-    ),
-    ['plank', 'bird'],
+    mesh(body, pectorals(surface(torsoRows, torsoSegments), torsoRows, torsoSegments), skin),
+    ['plank', 'bird', 'push', 'counter'],
   )
   tag(oval(body, fabric, 0.013, 0.013, 0, 0.135, 0.133, 0.156), ['bridge', 'squat', 'bird'])
   mesh(
@@ -154,10 +181,6 @@ export function mannequin(parent: T.Scene, id: Demo) {
   oval(head, skin, -0.093, 0.064, 0, 0.014, 0.025, 0.014).rotation.z = -0.28
   const legs = ([-1, 1] as const).map((s) => {
     oval(head, skin, 0.004, 0.078, s * 0.081, 0.016, 0.027, 0.009)
-    tag(oval(body, skin, -0.081, 0.448, s * 0.081, 0.058, 0.092, 0.097), [
-      'push',
-      'counter',
-    ]).rotation.x = s * 0.22
     tag(oval(body, skin, 0.047, 0.435, s * 0.08, 0.083, 0.13, 0.088), [
       'rolls',
       'wall',
